@@ -79,3 +79,32 @@ def test_clear_history_requires_authentication():
     with TestClient(app) as client:
         response = client.delete("/api/sessions/test-session-123/history")
     assert response.status_code == 401
+
+
+
+def test_users_cannot_read_another_users_conversation(monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "JWT_SECRET", "test-secret-that-is-long-enough-for-jwt-signing-123")
+    first_email = f"owner-{uuid4().hex}@example.com"
+    second_email = f"other-{uuid4().hex}@example.com"
+    with TestClient(app) as client:
+        first = client.post(
+            "/api/auth/register",
+            json={"email": first_email, "password": "a-secure-test-password"},
+        ).json()
+        second = client.post(
+            "/api/auth/register",
+            json={"email": second_email, "password": "a-secure-test-password"},
+        ).json()
+
+        private_session = f"private-{uuid4().hex[:12]}"
+        with main.SessionLocal() as db:
+            db.add(main.Conversation(session_id=private_session, user_id=first["user"]["id"]))
+            db.commit()
+
+        response = client.get(
+            f"/api/sessions/{private_session}/messages",
+            headers={"Authorization": f"Bearer {second['access_token']}"},
+        )
+    assert response.status_code == 404

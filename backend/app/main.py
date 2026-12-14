@@ -27,6 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 from sqlalchemy.types import TypeDecorator
+from starlette.concurrency import run_in_threadpool
 
 load_dotenv()
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -542,7 +543,7 @@ async def upload_document(
     db.flush()
     chunk_count = 0
     chunks = split_into_chunks(extracted)
-    embeddings = make_embeddings(chunks)
+    embeddings = await run_in_threadpool(make_embeddings, chunks)
     for chunk_text, embedding in zip(chunks, embeddings):
         db.add(DocumentChunk(
             document_id=document.id,

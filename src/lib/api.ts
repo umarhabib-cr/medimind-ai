@@ -12,6 +12,7 @@ export type AuthResult = {
 export type HealthStatus = {
   status: "ok" | "offline" | "checking" | string;
   ai_configured: boolean;
+  auth_configured?: boolean;
   database?: string;
   vector_search?: boolean;
   service?: string;

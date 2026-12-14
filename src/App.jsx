@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { deleteSessionHistory, getHealth, getMessages, sendChat as requestChat, uploadDocument } from "./lib/api";
+import { clearAccessToken, deleteSessionHistory, getAccessToken, getHealth, getMe, getMessages, login, register, sendChat as requestChat, setAccessToken, uploadDocument } from "./lib/api";
 import {
   Activity, ArrowDown, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
   FileText, HeartPulse, Menu, MessageCircle, Paperclip, Plus, Search,
-  ShieldCheck, Sparkles, Stethoscope, Trash2, UploadCloud, UserRound, X
+  ShieldCheck, Sparkles, Stethoscope, Trash2, UploadCloud, UserRound, X, LogOut
 } from "lucide-react";
 
 const newSession = () => {
@@ -21,8 +21,38 @@ const suggestions = [
   { icon: ShieldCheck, title: "Medication safety", prompt: "What questions should I ask a pharmacist before starting a new medicine?" },
 ];
 
+
+function AuthScreen({ mode, setMode, email, setEmail, password, setPassword, onSubmit, loading, error }) {
+  return (
+    <main className="auth-shell">
+      <section className="auth-card">
+        <div className="brand auth-brand"><div className="brand-mark"><HeartPulse size={21}/></div><div><strong>MediMind</strong><span>HEALTH INTELLIGENCE</span></div></div>
+        <div className="eyebrow"><ShieldCheck size={14}/> PRIVATE WORKSPACE</div>
+        <h1>{mode === "register" ? <>Create your<br/><em>account.</em></> : <>Welcome<br/><em>back.</em></>}</h1>
+        <p className="auth-copy">Sign in to keep your conversations and uploaded learning documents private to your account.</p>
+        <form className="auth-form" onSubmit={onSubmit}>
+          <label>Email address</label>
+          <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/>
+          <label>Password</label>
+          <input type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 10 : 1} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "register" ? "At least 10 characters" : "Your password"}/>
+          {error && <div className="auth-error">{error}</div>}
+          <button className="auth-submit" type="submit" disabled={loading}>{loading ? "Please wait..." : mode === "register" ? "Create account" : "Sign in"} <ArrowUpRight size={16}/></button>
+        </form>
+        <div className="auth-switch">{mode === "register" ? "Already have an account?" : "New to MediMind?"} <button type="button" onClick={() => setMode(mode === "register" ? "login" : "register")}>{mode === "register" ? "Sign in" : "Create an account"}</button></div>
+        <p className="auth-safety">Educational prototype only. Do not upload identifiable patient information.</p>
+      </section>
+    </main>
+  );
+}
+
 function App() {
   const [sessionId, setSessionId] = useState(newSession);
+  const [user, setUser] = useState(null);
+  const [authMode, setAuthMode] = useState("register");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,8 +66,40 @@ function App() {
   useEffect(() => {
     getHealth().then(setHealth)
       .catch(() => setHealth({ status: "offline", ai_configured: false }));
-    loadHistory();
+    if (getAccessToken()) {
+      getMe().then(setUser).catch(() => { clearAccessToken(); setUser(null); });
+    }
   }, []);
+
+  useEffect(() => {
+    if (user) loadHistory();
+  }, [user, sessionId]);
+
+  async function handleAuth(event) {
+    event.preventDefault();
+    setAuthLoading(true);
+    setAuthError("");
+    try {
+      const result = authMode === "register"
+        ? await register(authEmail, authPassword)
+        : await login(authEmail, authPassword);
+      setAccessToken(result.access_token);
+      setUser(result.user);
+      setAuthPassword("");
+    } catch (error) {
+      setAuthError(error.message || "Could not authenticate. Please try again.");
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function signOut() {
+    clearAccessToken();
+    setUser(null);
+    setMessages([]);
+    setAuthMode("login");
+    setNotice("");
+  }
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
 
@@ -79,6 +141,8 @@ function App() {
     setMessages([]); setNotice("Your conversation and uploaded documents were cleared.");
   }
 
+  if (!user) return <AuthScreen mode={authMode} setMode={mode => { setAuthMode(mode); setAuthError(""); }} email={authEmail} setEmail={setAuthEmail} password={authPassword} setPassword={setAuthPassword} onSubmit={handleAuth} loading={authLoading} error={authError}/>;
+
   return (
     <div className="app-shell">
       <aside className={"sidebar " + (sidebarOpen ? "sidebar-open" : "")}>
@@ -89,11 +153,11 @@ function App() {
         <button className="side-link" onClick={() => fileRef.current?.click()}><FileText size={17}/> My documents</button>
         <div className="side-label tools-label">YOUR HEALTH, MADE CLEARER</div>
         <div className="side-info"><div className="info-icon"><ShieldCheck size={17}/></div><div><strong>Privacy-conscious</strong><p>Use sample or de-identified documents only. Avoid sharing personal health identifiers.</p></div></div>
-        <div className="sidebar-bottom"><div className="status-row"><span className={"status-dot " + (health.status === "ok" ? "online" : "")}/><span>API {health.status === "ok" ? "connected" : health.status === "offline" ? "offline" : "checking"}</span></div><div className="profile-mini"><div className="avatar"><UserRound size={17}/></div><div><strong>Guest workspace</strong><span>Local session</span></div><ChevronDown size={15}/></div></div>
+        <div className="sidebar-bottom"><div className="status-row"><span className={"status-dot " + (health.status === "ok" ? "online" : "")}/><span>API {health.status === "ok" ? "connected" : health.status === "offline" ? "offline" : "checking"}</span></div><div className="profile-mini"><div className="avatar"><UserRound size={17}/></div><div><strong>{user.email}</strong><span>Signed-in workspace</span></div><button className="icon-btn signout-btn" title="Sign out" onClick={signOut}><LogOut size={15}/></button></div></div>
       </aside>
 
       <main className="main-panel">
-        <header className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={19}/></button><div className="breadcrumb">Workspace <span>/</span> <strong>AI Assistant</strong></div><div className="top-actions"><div className="secure-pill"><span/> Local session</div><button className="icon-btn" title="Clear conversation" onClick={clearChat}><Trash2 size={17}/></button></div></header>
+        <header className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={19}/></button><div className="breadcrumb">Workspace <span>/</span> <strong>AI Assistant</strong></div><div className="top-actions"><div className="secure-pill"><span/> Signed in</div><button className="icon-btn" title="Clear conversation" onClick={clearChat}><Trash2 size={17}/></button></div></header>
         <div className="content-wrap">
           <div className="welcome-strip"><div className="welcome-icon"><Stethoscope size={18}/></div><div><strong>Healthcare information, made clearer.</strong><span>Ask general health questions or explore your own educational documents.</span></div><div className="model-chip"><span/> GEMINI AI</div></div>
 

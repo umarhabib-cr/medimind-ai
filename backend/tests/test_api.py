@@ -13,6 +13,13 @@ def test_health_endpoint():
     assert response.json()["database"] in {"sqlite", "postgresql"}
 
 
+def test_readiness_endpoint_checks_database():
+    with TestClient(app) as client:
+        response = client.get("/api/health/ready")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready"
+
+
 def test_protected_conversation_requires_authentication():
     with TestClient(app) as client:
         response = client.get("/api/sessions/test-session-123/messages")

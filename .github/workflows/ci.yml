@@ -11,7 +11,10 @@ jobs:
     name: Backend checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out MediMind feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/complete-medimind-mvp
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -28,7 +31,10 @@ jobs:
     name: Frontend checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out MediMind feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/complete-medimind-mvp
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

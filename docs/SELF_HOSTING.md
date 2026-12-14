@@ -117,7 +117,7 @@ docker compose down
 
 Create a database backup:
 - macOS/Linux: `./scripts/backup.sh`
-- Windows PowerShell: ` .\scripts\backup.ps1` (remove the leading space when copying).
+- Windows PowerShell: `.\scripts\backup.ps1`
 
 Backups contain private account and conversation data. Store them securely and do not commit them.
 

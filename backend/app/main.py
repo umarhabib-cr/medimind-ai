@@ -312,20 +312,34 @@ def owned_conversation(db: Session, session_id: str, user: User, create: bool = 
     return conversation
 
 
-def make_embedding(text_value: str) -> list[float] | None:
+def make_embeddings(text_values: list[str]) -> list[list[float] | None]:
     if not GEMINI_API_KEY:
-        return None
+        return [None] * len(text_values)
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    vectors: list[list[float] | None] = []
     try:
-        response = genai.Client(api_key=GEMINI_API_KEY).models.embed_content(
-            model=EMBEDDING_MODEL,
-            contents=text_value,
-            config=types.EmbedContentConfig(output_dimensionality=768),
-        )
-        values = response.embeddings[0].values
-        return list(values) if values else None
+        for start in range(0, len(text_values), 32):
+            batch = text_values[start:start + 32]
+            response = client.models.embed_content(
+                model=EMBEDDING_MODEL,
+                contents=batch,
+                config=types.EmbedContentConfig(output_dimensionality=768),
+            )
+            returned = response.embeddings or []
+            vectors.extend(
+                list(item.values) if item.values else None
+                for item in returned
+            )
+            if len(returned) != len(batch):
+                vectors.extend([None] * (len(batch) - len(returned)))
+        return vectors[:len(text_values)]
     except Exception as exc:
         print(f"Embedding request failed: {type(exc).__name__}")
-        return None
+        return [None] * len(text_values)
+
+
+def make_embedding(text_value: str) -> list[float] | None:
+    return make_embeddings([text_value])[0]
 
 
 def split_into_chunks(content: str, size: int = 1100, overlap: int = 160) -> list[str]:
@@ -525,11 +539,13 @@ async def upload_document(
     db.add(document)
     db.flush()
     chunk_count = 0
-    for chunk_text in split_into_chunks(extracted):
+    chunks = split_into_chunks(extracted)
+    embeddings = make_embeddings(chunks)
+    for chunk_text, embedding in zip(chunks, embeddings):
         db.add(DocumentChunk(
             document_id=document.id,
             content=chunk_text,
-            embedding=make_embedding(chunk_text),
+            embedding=embedding,
         ))
         chunk_count += 1
     db.commit()

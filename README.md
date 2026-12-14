@@ -1,66 +1,70 @@
 # MediMind AI
 
-A healthcare-information assistant portfolio project. This first milestone includes a React/Vite frontend and a FastAPI backend connected to Gemini.
+MediMind AI is an educational healthcare-information assistant built with React, FastAPI, and Google's Gemini API. It helps users explore general health topics and understand text in their own PDF documents.
 
-> **Safety scope:** MediMind AI is an educational prototype, not a medical device and not a substitute for professional medical care. Do not enter identifiable patient information or upload real patient records. Use synthetic or properly de-identified sample data only.
+> **Safety scope:** Educational prototype only. It does not diagnose, prescribe treatment, or replace a licensed clinician. Never use it for emergencies or upload identifiable patient records. Use synthetic or de-identified sample files only.
 
-## Requirements
-- Windows 10/11
-- Python 3.10+
-- Node.js 20+
-- VS Code
-- A Gemini API key from Google AI Studio (optional for UI preview; required for live AI responses)
+## Features
 
-## 1. Open the project
-Extract the ZIP, open the `medimind-ai` folder in VS Code.
+- Responsive dark healthcare assistant interface
+- Gemini-powered conversational Q&A through a server-side API key
+- Per-session conversation history stored in local SQLite
+- PDF text extraction and lightweight retrieval-augmented answers
+- Source filenames shown when uploaded document excerpts are used
+- Health endpoint, request validation, CORS configuration, and upload limits
+- Clear conversation and document history controls
 
-## 2. Start the backend
-Open a VS Code terminal:
+## Stack
 
-```powershell
+React 18, Vite, Lucide, Python 3.10+, FastAPI, Pydantic, Google Gemini SDK, SQLite, pypdf.
+
+## Run locally
+
+### Backend
+
+```bash
 cd backend
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python -m venv .venv
+# Windows: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-Copy-Item .env.example .env
 ```
 
-Open `backend/.env` and replace `PASTE_YOUR_GEMINI_API_KEY_HERE` with your own key. Keep this file private and never upload it to GitHub.
+Copy `.env.example` to `backend/.env` and set `GEMINI_API_KEY`. Then, from the repository root:
 
-Then run:
-
-```powershell
-uvicorn app.main:app --reload
+```bash
+uvicorn app.main:app --app-dir backend --reload --host 0.0.0.0 --port 8000
 ```
 
-Backend health check: http://localhost:8000/api/health
 API docs: http://localhost:8000/docs
 
-## 3. Start the frontend
-Open a **second** VS Code terminal:
+### Frontend
 
-```powershell
-cd frontend
+In a second terminal, from the repository root:
+
+```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually http://localhost:5173.
+Open http://localhost:5173. Optional: set `VITE_API_URL` if the API runs at a different address.
 
-## Current milestone
-- Premium responsive dark dashboard shell
-- Functional chat UI
-- FastAPI health endpoint
-- Gemini API integration on the server (API key stays out of the browser)
-- Basic healthcare safety instructions and visible educational-use disclaimer
+## API
 
-## Next milestones
-1. Add provider adapters for Groq and OpenRouter with server-side secret management.
-2. Add synthetic-document PDF ingestion and RAG with citations.
-3. Add evaluation datasets, rubric scoring, and side-by-side model comparisons.
-4. Add automated tests, logging, rate limiting, and production deployment guidance.
+- `GET /api/health`
+- `POST /api/chat` — JSON: `{ "session_id": "...", "message": "..." }`
+- `GET /api/sessions/{session_id}/messages`
+- `POST /api/sessions/{session_id}/documents` — PDF, max 10 MB
+- `DELETE /api/sessions/{session_id}/history`
 
-## Troubleshooting
-- If PowerShell blocks virtual-environment activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate again.
-- If the UI says API offline, confirm the backend terminal is running at port 8000.
-- If the AI reports it is not configured, check `backend/.env` and restart Uvicorn after saving it.
+## Privacy and production limitations
+
+This prototype uses local SQLite and does not yet include accounts, multi-user authorization, encryption-at-rest, audit logging, clinical validation, or production-grade document isolation. Do not expose it publicly with real patient data. Before real-world healthcare deployment, add authentication and authorization, secure managed storage, encryption, retention controls, monitoring, threat modelling, clinical/safety review, and applicable legal/regulatory review.
+
+## Roadmap
+
+1. Automated backend and frontend tests.
+2. Chunked embeddings and a vector store for stronger document retrieval.
+3. Authenticated accounts and user-scoped storage.
+4. Provider adapters and evaluation datasets.
+5. Production observability, rate limits, and deployment hardening.

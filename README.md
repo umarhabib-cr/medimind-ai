@@ -89,7 +89,9 @@ For a deeper component view, data flow, and security boundaries, see [Architectu
 │   ├── schema.sql
 │   ├── requirements.txt
 │   └── Dockerfile
+├── scripts/ (Windows, macOS, Linux setup, stop, backup)
 ├── docs/
+│   ├── SELF_HOSTING.md
 │   ├── ARCHITECTURE.md
 │   └── SCREENSHOTS.md
 ├── src/
@@ -102,7 +104,9 @@ For a deeper component view, data flow, and security boundaries, see [Architectu
 ├── nginx.conf
 ├── package.json
 ├── tsconfig.json
-├── docker-compose.yml\n├── LICENSE\n└── README.md
+├── docker-compose.yml
+├── LICENSE
+└── README.md
 ```
 
 ## Quick start — self-host locally
@@ -178,7 +182,7 @@ For contributors, install Python 3.12+, Node.js 20+, and npm. Configure `backend
 | POST | `/api/sessions/{session_id}/documents` | Bearer token | Upload a PDF (10 MB maximum) |
 | DELETE | `/api/sessions/{session_id}/history` | Bearer token | Delete an owned conversation and its documents |
 
-Interactive API documentation: `/docs`.
+Interactive API documentation: [http://localhost:8080/docs](http://localhost:8080/docs).
 
 ## Document retrieval flow
 

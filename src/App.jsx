@@ -66,11 +66,8 @@ function App() {
   async function uploadPdf(file) {
     if (!file) return;
     setUploading(true); setNotice("");
-    const body = new FormData(); body.append("file", file);
     try {
-      const res = await fetch(API + "/api/sessions/" + sessionId + "/documents", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Upload failed.");
+      const data = await uploadDocument(sessionId, file);
       setNotice(file.name + " uploaded. " + data.characters_extracted.toLocaleString() + " characters extracted. You can now ask questions about it.");
     } catch (error) { setNotice(error.message); }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }

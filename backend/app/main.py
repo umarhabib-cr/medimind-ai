@@ -366,6 +366,11 @@ def cosine_similarity(left: list[float], right: list[float]) -> float:
 
 
 def retrieve_context(db: Session, session_id: str, query: str) -> tuple[str, list[str]]:
+    has_documents = db.scalar(
+        select(Document.id).where(Document.session_id == session_id).limit(1)
+    )
+    if not has_documents:
+        return "", []
     query_embedding = make_embedding(query)
     if query_embedding and engine.dialect.name == "postgresql":
         rows = db.execute(

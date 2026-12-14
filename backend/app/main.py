@@ -265,6 +265,8 @@ def issue_token(user: User) -> TokenResponse:
 
 @app.post("/api/auth/register", response_model=TokenResponse, status_code=201)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    if not JWT_SECRET or len(JWT_SECRET) < 32:
+        raise HTTPException(status_code=503, detail="Authentication is not configured securely.")
     email = str(payload.email).lower().strip()
     if not EMAIL_PATTERN.fullmatch(email):
         raise HTTPException(status_code=422, detail="Enter a valid email address.")
@@ -413,6 +415,7 @@ def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "ai_configured": bool(GEMINI_API_KEY),
+        "auth_configured": bool(JWT_SECRET and len(JWT_SECRET) >= 32),
         "database": engine.dialect.name,
         "vector_search": engine.dialect.name == "postgresql",
         "service": "MediMind AI",

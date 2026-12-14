@@ -24,7 +24,7 @@ services:
       GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       JWT_SECRET: ${JWT_SECRET:-}
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-60}
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://medimind:change-this-local-password@db:5432/medimind}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://medimind:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/medimind}
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:8080}
     depends_on:
       db:

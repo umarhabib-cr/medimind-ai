@@ -1,6 +1,10 @@
 name: MediMind CI
 
 on:
+  push:
+    branches: [main, feature/complete-medimind-mvp]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,10 +15,7 @@ jobs:
     name: Backend checks
     runs-on: ubuntu-latest
     steps:
-      - name: Check out MediMind feature branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/complete-medimind-mvp
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -31,10 +32,7 @@ jobs:
     name: Frontend checks
     runs-on: ubuntu-latest
     steps:
-      - name: Check out MediMind feature branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/complete-medimind-mvp
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -44,3 +42,13 @@ jobs:
         run: npm run typecheck
       - name: Build frontend
         run: npm run build
+
+  containers:
+    name: Self-hosted container build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config -q
+      - name: Build application containers
+        run: docker compose build

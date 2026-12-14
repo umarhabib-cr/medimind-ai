@@ -75,7 +75,7 @@ The scripts verify Docker and Compose, create a root `.env` file if missing, gen
 Services:
 - **web** — Nginx serves the React application and proxies API requests.
 - **api** — FastAPI application.
-- **db** — PostgreSQL with pgvector enabled.
+- **db** — PostgreSQL with pgvector.
 
 Only the web service is exposed on the host, by default at port 8080. The API and database remain on the private Docker network.
 
@@ -105,19 +105,19 @@ docker compose up -d
 ## Operations
 
 ```bash
-docker compose ps                 # service status
-docker compose logs -f            # follow all logs
-docker compose logs -f api        # backend logs
-docker compose restart            # restart services
-docker compose up -d --build      # rebuild after updating source
-docker compose down               # stop; keep database data
+docker compose ps
+docker compose logs -f
+docker compose logs -f api
+docker compose restart
+docker compose up -d --build
+docker compose down
 ```
 
 ## Backups and restore
 
 Create a database backup:
 - macOS/Linux: `./scripts/backup.sh`
-- Windows PowerShell: ` .\scripts\backup.ps1` (remove the leading space when copying).
+- Windows PowerShell: `.\scripts\backup.ps1`
 
 Backups contain private account and conversation data. Store them securely and do not commit them.
 

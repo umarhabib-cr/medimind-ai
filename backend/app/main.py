@@ -372,7 +372,7 @@ def retrieve_context(db: Session, session_id: str, query: str) -> tuple[str, lis
                 list(dict.fromkeys(row.filename for row in rows)),
             )
 
-    chunks = db.scalars(
+    chunks = db.execute(
         select(DocumentChunk, Document.filename)
         .join(Document, Document.id == DocumentChunk.document_id)
         .where(Document.session_id == session_id)

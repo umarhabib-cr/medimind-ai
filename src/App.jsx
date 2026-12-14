@@ -157,7 +157,7 @@ function App() {
         <button className="side-link" onClick={() => fileRef.current?.click()}><FileText size={17}/> My documents</button>
         <div className="side-label tools-label">YOUR HEALTH, MADE CLEARER</div>
         <div className="side-info"><div className="info-icon"><ShieldCheck size={17}/></div><div><strong>Privacy-conscious</strong><p>Use sample or de-identified documents only. Avoid sharing personal health identifiers.</p></div></div>
-        <div className="sidebar-bottom"><div className="status-row"><span className={"status-dot " + (health.status === "ok" ? "online" : "")}/><span>API {health.status === "ok" ? "connected" : health.status === "offline" ? "offline" : "checking"}</span></div><div className="profile-mini"><div className="avatar"><UserRound size={17}/></div><div><strong>{user.email}</strong><span>Signed-in workspace</span></div><button className="icon-btn signout-btn" title="Sign out" onClick={signOut}><LogOut size={15}/></button></div></div>
+        <div className="sidebar-bottom"><div className="status-row"><span className={"status-dot " + (health.status === "ok" ? "online" : "")}/><span>API {health.status === "ok" ? "connected" : health.status === "offline" ? "offline" : "checking"}{health.database ? " · " + health.database : ""}{health.vector_search ? " · vector search" : ""}</span></div><div className="profile-mini"><div className="avatar"><UserRound size={17}/></div><div><strong>{user.email}</strong><span>Signed-in workspace</span></div><button className="icon-btn signout-btn" title="Sign out" onClick={signOut}><LogOut size={15}/></button></div></div>
       </aside>
 
       <main className="main-panel">

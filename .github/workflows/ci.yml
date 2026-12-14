@@ -28,8 +28,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
       - name: Run API tests
-        working-directory: backend
-        run: pytest -q
+        env:
+          PYTHONPATH: backend
+        run: pytest -q backend/tests
 
   frontend:
     name: Frontend checks

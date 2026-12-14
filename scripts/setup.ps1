@@ -5,7 +5,8 @@ Write-Host ([Environment]::NewLine + "MediMind AI - Local Setup") -ForegroundCol
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Docker Desktop is required: https://docs.docker.com/get-started/get-docker/" }
 docker compose version | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Docker Compose v2 is required." }
-try { docker info | Out-Null } catch { throw "Docker is not running. Start Docker Desktop and retry." }
+docker info | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Docker is not running. Start Docker Desktop and retry." }
 if (-not (Test-Path ".env")) {
   $template = Get-Content ".env.example" -Raw
   $bytes = New-Object byte[] 32
@@ -15,7 +16,7 @@ if (-not (Test-Path ".env")) {
   $rng.Dispose()
   $template = $template -replace '(?m)^JWT_SECRET=.*$', "JWT_SECRET=$jwt"
   $template = $template -replace '(?m)^POSTGRES_PASSWORD=.*$', "POSTGRES_PASSWORD=$dbPassword"
-  Set-Content -Path ".env" -Value $template -Encoding UTF8
+  [System.IO.File]::WriteAllText((Join-Path $Root ".env"), $template, (New-Object System.Text.UTF8Encoding($false)))
   Write-Host "Created .env with fresh local secrets."
 } else { Write-Host "Using existing .env; current settings are preserved." }
 $apiKey = Read-Host "Gemini API key (press Enter to configure AI later)"
@@ -24,7 +25,7 @@ if ($apiKey) {
   if ($envText -match '(?m)^GEMINI_API_KEY=.*$') {
     $envText = [regex]::Replace($envText, '(?m)^GEMINI_API_KEY=.*$', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "GEMINI_API_KEY=$apiKey" })
   } else { $envText += [Environment]::NewLine + "GEMINI_API_KEY=$apiKey" + [Environment]::NewLine }
-  Set-Content -Path ".env" -Value $envText -Encoding UTF8
+  [System.IO.File]::WriteAllText((Join-Path $Root ".env"), $envText, (New-Object System.Text.UTF8Encoding($false)))
 }
 Write-Host ([Environment]::NewLine + "Building and starting MediMind AI...") -ForegroundColor Cyan
 docker compose up -d --build

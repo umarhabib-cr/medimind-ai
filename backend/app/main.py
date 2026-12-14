@@ -243,12 +243,14 @@ def current_user(
 ) -> User:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Sign in to continue.", headers={"WWW-Authenticate": "Bearer"})
+    if not JWT_SECRET or len(JWT_SECRET) < 32:
+        raise HTTPException(status_code=503, detail="Authentication is not configured securely.")
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         user_id = payload.get("sub")
         if not isinstance(user_id, str):
             raise ValueError("Invalid token subject")
-    except (jwt.InvalidTokenError, ValueError):
+    except (jwt.PyJWTError, ValueError):
         raise HTTPException(status_code=401, detail="Your session has expired. Please sign in again.")
     user = db.get(User, user_id)
     if user is None:

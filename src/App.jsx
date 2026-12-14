@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { deleteSessionHistory, getHealth, getMessages, sendChat as requestChat, uploadDocument } from "./lib/api";
 import {
   Activity, ArrowDown, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
   FileText, HeartPulse, Menu, MessageCircle, Paperclip, Plus, Search,
   ShieldCheck, Sparkles, Stethoscope, Trash2, UploadCloud, UserRound, X
 } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const newSession = () => {
   const existing = localStorage.getItem("medimind-session");
   if (existing) return existing;
@@ -34,7 +34,7 @@ function App() {
   const fileRef = useRef(null);
 
   useEffect(() => {
-    fetch(API + "/api/health").then(r => r.json()).then(setHealth)
+    getHealth().then(setHealth)
       .catch(() => setHealth({ status: "offline", ai_configured: false }));
     loadHistory();
   }, []);
@@ -43,9 +43,7 @@ function App() {
 
   async function loadHistory() {
     try {
-      const res = await fetch(API + "/api/sessions/" + sessionId + "/messages");
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await getMessages(sessionId);
       setMessages(data.messages.map((m, i) => ({ id: i, role: m.role, content: m.content })));
     } catch { /* backend may still be starting */ }
   }
@@ -58,13 +56,7 @@ function App() {
     setMessages(prev => [...prev, { id: Date.now(), role: "user", content: message }]);
     setLoading(true);
     try {
-      const response = await fetch(API + "/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, message }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Something went wrong.");
+      const data = await requestChat(sessionId, message);
       setMessages(prev => [...prev, { id: Date.now() + 1, role: "assistant", content: data.reply, sources: data.sources || [] }]);
     } catch (error) {
       setMessages(prev => [...prev, { id: Date.now() + 2, role: "assistant", content: "I couldn't complete that request. " + error.message + " Please check the API connection and try again." }]);
@@ -85,7 +77,7 @@ function App() {
   }
 
   async function clearChat() {
-    await fetch(API + "/api/sessions/" + sessionId + "/history", { method: "DELETE" }).catch(() => {});
+    await deleteSessionHistory(sessionId).catch(() => {});
     const id = crypto.randomUUID(); localStorage.setItem("medimind-session", id); setSessionId(id);
     setMessages([]); setNotice("Your conversation and uploaded documents were cleared.");
   }
@@ -104,7 +96,7 @@ function App() {
       </aside>
 
       <main className="main-panel">
-        <header className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={19}/></button><div className="breadcrumb">Workspace <span>/</span> <strong>AI Assistant</strong></div><div className="top-actions"><div className="secure-pill"><span/> Secure session</div><button className="icon-btn" title="Clear conversation" onClick={clearChat}><Trash2 size={17}/></button></div></header>
+        <header className="topbar"><button className="icon-btn menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={19}/></button><div className="breadcrumb">Workspace <span>/</span> <strong>AI Assistant</strong></div><div className="top-actions"><div className="secure-pill"><span/> Local session</div><button className="icon-btn" title="Clear conversation" onClick={clearChat}><Trash2 size={17}/></button></div></header>
         <div className="content-wrap">
           <div className="welcome-strip"><div className="welcome-icon"><Stethoscope size={18}/></div><div><strong>Healthcare information, made clearer.</strong><span>Ask general health questions or explore your own educational documents.</span></div><div className="model-chip"><span/> GEMINI AI</div></div>
 
@@ -125,7 +117,7 @@ function App() {
           )}
 
           {notice && <div className="notice"><Check size={15}/>{notice}<button onClick={() => setNotice("")}><X size={14}/></button></div>}
-          <div className="composer-wrap"><div className="composer"><textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }} placeholder="Ask a health question..." rows={2}/><div className="composer-bottom"><div className="composer-tools"><button className="tool-btn" onClick={() => fileRef.current?.click()} disabled={uploading}><Paperclip size={16}/>{uploading ? "Uploading..." : "Attach PDF"}</button><span className="composer-hint">AI can make mistakes. Verify important information.</span></div><button className="send-btn" onClick={() => sendMessage()} disabled={!input.trim() || loading}><ArrowUp size={17}/></button></div></div><div className="composer-foot"><span>Press <kbd>Enter</kbd> to send · <kbd>Shift + Enter</kbd> for a new line</span><span><ShieldCheck size={13}/> Your session is stored locally</span></div></div>
+          <div className="composer-wrap"><div className="composer"><textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }} placeholder="Ask a health question..." rows={2}/><div className="composer-bottom"><div className="composer-tools"><button className="tool-btn" onClick={() => fileRef.current?.click()} disabled={uploading}><Paperclip size={16}/>{uploading ? "Uploading..." : "Attach PDF"}</button><span className="composer-hint">AI can make mistakes. Verify important information.</span></div><button className="send-btn" onClick={() => sendMessage()} disabled={!input.trim() || loading}><ArrowUp size={17}/></button></div></div><div className="composer-foot"><span>Press <kbd>Enter</kbd> to send · <kbd>Shift + Enter</kbd> for a new line</span><span><ShieldCheck size={13}/> Session history is stored by the API</span></div></div>
           <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={e => uploadPdf(e.target.files?.[0])}/>
           <footer className="disclaimer"><ShieldCheck size={15}/><span><strong>Important:</strong> MediMind AI provides educational information only — not medical diagnosis, treatment, or emergency care. Always consult a qualified healthcare professional. In an emergency, contact local emergency services.</span></footer>
         </div>

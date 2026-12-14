@@ -6,11 +6,12 @@ import {
   ShieldCheck, Sparkles, Stethoscope, Trash2, UploadCloud, UserRound, X, LogOut
 } from "lucide-react";
 
-const newSession = () => {
-  const existing = localStorage.getItem("medimind-session");
+const newSession = (userId = "guest") => {
+  const key = "medimind-session-" + userId;
+  const existing = localStorage.getItem(key);
   if (existing) return existing;
   const id = crypto.randomUUID();
-  localStorage.setItem("medimind-session", id);
+  localStorage.setItem(key, id);
   return id;
 };
 
@@ -67,7 +68,7 @@ function App() {
     getHealth().then(setHealth)
       .catch(() => setHealth({ status: "offline", ai_configured: false }));
     if (getAccessToken()) {
-      getMe().then(setUser).catch(() => { clearAccessToken(); setUser(null); });
+      getMe().then(account => { setUser(account); setSessionId(newSession(account.id)); }).catch(() => { clearAccessToken(); setUser(null); });
     }
   }, []);
 
@@ -85,6 +86,7 @@ function App() {
         : await login(authEmail, authPassword);
       setAccessToken(result.access_token);
       setUser(result.user);
+      setSessionId(newSession(result.user.id));
       setAuthPassword("");
     } catch (error) {
       setAuthError(error.message || "Could not authenticate. Please try again.");
@@ -137,7 +139,7 @@ function App() {
 
   async function clearChat() {
     await deleteSessionHistory(sessionId).catch(() => {});
-    const id = crypto.randomUUID(); localStorage.setItem("medimind-session", id); setSessionId(id);
+    const id = newSession(user.id); localStorage.setItem("medimind-session-" + user.id, id); setSessionId(id);
     setMessages([]); setNotice("Your conversation and uploaded documents were cleared.");
   }
 

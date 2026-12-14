@@ -40,3 +40,5 @@ CREATE INDEX IF NOT EXISTS ix_conversations_user ON conversations(user_id);
 CREATE INDEX IF NOT EXISTS ix_messages_session ON messages(session_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_documents_session ON documents(session_id);
 CREATE INDEX IF NOT EXISTS ix_document_chunks_document ON document_chunks(document_id);
+CREATE INDEX IF NOT EXISTS ix_document_chunks_embedding_hnsw
+    ON document_chunks USING hnsw (embedding vector_cosine_ops);

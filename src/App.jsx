@@ -139,7 +139,9 @@ function App() {
 
   async function clearChat() {
     await deleteSessionHistory(sessionId).catch(() => {});
-    const id = newSession(user.id); localStorage.setItem("medimind-session-" + user.id, id); setSessionId(id);
+    localStorage.removeItem("medimind-session-" + user.id);
+    const id = newSession(user.id);
+    setSessionId(id);
     setMessages([]); setNotice("Your conversation and uploaded documents were cleared.");
   }
 

@@ -102,113 +102,68 @@ For a deeper component view, data flow, and security boundaries, see [Architectu
 ├── nginx.conf
 ├── package.json
 ├── tsconfig.json
-└── README.md
+├── docker-compose.yml\n├── LICENSE\n└── README.md
 ```
 
-## Getting started
+## Quick start — self-host locally
 
-### Prerequisites
+MediMind AI runs on Windows, macOS, and Linux using Docker Compose. You do not need to deploy to a cloud hosting provider.
 
-- Python 3.10+ (Python 3.12 recommended)
-- Node.js 20+ and npm
-- A Google AI Studio Gemini API key
-- A strong, unique JWT secret (at least 32 characters)
+### Windows (PowerShell)
 
-### 1. Configure environment variables
+Install and start [Docker Desktop](https://docs.docker.com/get-started/get-docker/), then run:
 
-Copy the template into the backend environment file.
-
-**macOS / Linux**
-```bash
-cp .env.example backend/.env
-```
-
-**Windows PowerShell**
 ```powershell
-Copy-Item .env.example backend/.env
+git clone https://github.com/umarhabib-cr/medimind-ai.git
+cd medimind-ai
+.\scripts\setup.ps1
 ```
 
-Set the following values in `backend/.env`:
+If PowerShell script execution is restricted, use ` .\scripts\setup.cmd` (without the leading space).
 
-| Variable | Purpose |
-|---|---|
-| `GEMINI_API_KEY` | Google AI Studio API key |
-| `JWT_SECRET` | Unique random secret, at least 32 characters |
-| `GEMINI_MODEL` | Chat model (default: `gemini-2.5-flash`) |
-| `GEMINI_EMBEDDING_MODEL` | Embedding model (default: `gemini-embedding-001`) |
-| `ACCESS_TOKEN_MINUTES` | Access-token lifetime |
+### macOS
 
-Generate a JWT secret:
+Install and start [Docker Desktop](https://docs.docker.com/get-started/get-docker/), then run:
 
 ```bash
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+git clone https://github.com/umarhabib-cr/medimind-ai.git
+cd medimind-ai
+chmod +x scripts/*.sh
+./scripts/setup.sh
 ```
 
-Never commit `.env` files, API keys, database passwords, or real user/health data.
+### Linux
 
-### 2. Run locally with SQLite
-
-Create and activate a virtual environment:
+Install [Docker Engine and Docker Compose v2](https://docs.docker.com/engine/install/), then run:
 
 ```bash
-python -m venv .venv
+git clone https://github.com/umarhabib-cr/medimind-ai.git
+cd medimind-ai
+chmod +x scripts/*.sh
+./scripts/setup.sh
 ```
 
-**Windows PowerShell**
-```powershell
-.venv\Scripts\Activate.ps1
-```
+The setup wizard creates a local `.env` with unique JWT and database secrets, optionally accepts a Gemini API key, builds the containers, and starts the application. Existing `.env` files are preserved.
 
-**macOS / Linux**
-```bash
-source .venv/bin/activate
-```
+Open **http://localhost:8080**. Create an account and start using MediMind AI. A Gemini API key is required for AI responses; obtain one from [Google AI Studio](https://aistudio.google.com/app/apikey). Without the key, the local UI and account/database services start, but AI chat is unavailable.
 
-Install backend dependencies:
+### Manage your local instance
 
 ```bash
-pip install -r backend/requirements.txt
+docker compose ps                 # status and health
+docker compose logs -f            # follow logs
+docker compose up -d --build      # rebuild after updating source
+docker compose down               # stop; preserve all data
+docker compose down -v            # destructive: delete the database volume
 ```
 
-Start the API from the repository root:
+Stop scripts are also provided: `scripts/stop.ps1` for Windows and `scripts/stop.sh` for macOS/Linux.
 
-```bash
-uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
-```
+Full instructions, configuration, backups, restore, troubleshooting, and privacy details: **[Self-hosting guide](docs/SELF_HOSTING.md)**.
 
-In a second terminal, install and start the frontend:
+### Optional: run the developer stack without Docker
 
-```bash
-npm install
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173), create an account, and start a conversation. The local SQLite database is stored under `backend/data/`. API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
-
-### 3. Run the Docker Compose stack
-
-1. Copy `.env.example` to the repository root as `.env`.
-2. Set a strong `POSTGRES_PASSWORD` and make the password in `DATABASE_URL` match it.
-3. Set `JWT_SECRET` and `GEMINI_API_KEY`.
-4. Start the services:
-
-```bash
-docker compose up --build
-```
-
-Open [http://localhost:8080](http://localhost:8080). The stack uses a pgvector-enabled PostgreSQL image, FastAPI, and Nginx. PostgreSQL data is stored in a named Docker volume.
-
-Stop the stack:
-
-```bash
-docker compose down
-```
-
-To also remove the database volume (permanently deletes its data):
-
-```bash
-docker compose down -v
-```
+For contributors, install Python 3.12+, Node.js 20+, and npm. Configure `backend/.env` with a strong `JWT_SECRET` and optional `GEMINI_API_KEY`, install `backend/requirements.txt`, then run the FastAPI app with `uvicorn app.main:app --app-dir backend --reload`. In another terminal run `npm install` and `npm run dev`. The development backend uses a local SQLite database under `backend/data/`. See [Contributing](CONTRIBUTING.md).
 
 ## API overview
 

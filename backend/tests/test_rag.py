@@ -6,7 +6,7 @@ def test_document_chunking_keeps_text_and_splits_long_content():
     chunks = split_into_chunks(source, size=300, overlap=40)
     assert len(chunks) > 1
     assert all(chunks)
-    assert "".join(chunks).replace(" ", "")[:100]
+    assert "health information" in " ".join(chunks)
 
 
 def test_cosine_similarity_for_identical_vectors():

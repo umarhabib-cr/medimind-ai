@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/complete-medimind-mvp
   pull_request:
     branches:
       - main

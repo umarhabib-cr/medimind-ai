@@ -123,7 +123,7 @@ cd medimind-ai
 .\scripts\setup.ps1
 ```
 
-If PowerShell script execution is restricted, use ` .\scripts\setup.cmd` (without the leading space).
+If PowerShell script execution is restricted, use `.\scripts\setup.cmd`.
 
 ### macOS
 

@@ -177,7 +177,7 @@ def chat(payload: ChatRequest) -> ChatResponse:
     context, sources = retrieve_context(session_id, user_text)
     history = recent_history(session_id)
     contents: list[dict[str, str] | str] = [
-        {"role": item["role"], "parts": [{"text": item["content"]}]}
+        {"role": "user" if item["role"] == "user" else "model", "parts": [{"text": item["content"]}]}
         for item in history
     ]
     if context:

@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from google import genai
 from google.genai import types
-from passlib.context import CryptContext
+from pwdlib import PasswordHash
 from pgvector.sqlalchemy import Vector
 from pydantic import BaseModel, EmailStr, Field
 from pypdf import PdfReader
@@ -30,7 +30,9 @@ from sqlalchemy.types import TypeDecorator
 
 load_dotenv()
 BASE_DIR = Path(__file__).resolve().parents[1]
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'medimind.db'}")
+DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'medimind.db'}")
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
 elif DATABASE_URL.startswith("postgresql://") and "+psycopg" not in DATABASE_URL:
@@ -90,7 +92,7 @@ engine = create_engine(
     pool_pre_ping=True,
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+password_hasher = PasswordHash.recommended()
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -254,7 +256,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenRe
         raise HTTPException(status_code=422, detail="Enter a valid email address.")
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
-    user = User(email=email, password_hash=password_context.hash(payload.password))
+    user = User(email=email, password_hash=password_hasher.hash(payload.password))
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -265,7 +267,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenRe
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     email = str(payload.email).lower().strip()
     user = db.scalar(select(User).where(User.email == email))
-    if user is None or not password_context.verify(payload.password, user.password_hash):
+    if user is None or not password_hasher.verify(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email or password is incorrect.")
     return issue_token(user)
 

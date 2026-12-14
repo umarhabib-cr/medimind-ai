@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>An AI-assisted healthcare information workspace</strong><br/>
-  Explore general health topics and ask questions about your own educational PDF documents.
+  Secure accounts, private conversations, and document-aware educational Q&A.
 </p>
 
 <p align="center">
@@ -10,6 +10,8 @@
   <img alt="FastAPI" src="https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white" />
   <img alt="React" src="https://img.shields.io/badge/Frontend-React-61DAFB?logo=react&logoColor=111" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white" />
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white" />
+  <img alt="pgvector" src="https://img.shields.io/badge/Search-pgvector-5B8C5A" />
   <img alt="Docker" src="https://img.shields.io/badge/Deploy-Docker-2496ED?logo=docker&logoColor=white" />
 </p>
 
@@ -17,41 +19,48 @@
 
 ## Overview
 
-MediMind AI combines a conversational interface with document-aware question answering. A user can explore general health topics, upload a text-based PDF, and ask questions that may be answered using relevant excerpts from that document.
+MediMind AI is a full-stack AI application for exploring general health topics and asking questions about educational PDF documents. It combines a React interface, a FastAPI service, account-based access control, SQL persistence, Gemini chat, and document retrieval.
 
-The application is intentionally scoped as a portfolio-grade engineering project. It demonstrates frontend development, API design, LLM integration, document processing, SQL persistence, containerization, and developer documentation without claiming clinical validation.
+The project demonstrates practical engineering across frontend development, API design, authentication, relational databases, LLM integration, vector search, containerization, and CI. It is a portfolio prototype, not a clinically validated product.
 
 ## Features
 
-- Responsive dark React interface with conversation history.
-- Gemini-powered chat through a server-side FastAPI integration.
-- Session-scoped chat and uploaded-document storage in SQLite.
-- PDF validation, bounded upload size, text extraction, and lightweight keyword retrieval.
-- Recent conversation context sent to the model.
-- Source filename attribution when document excerpts are used.
-- Request validation, configurable CORS, health endpoint, and clear-history endpoint.
-- Typed TypeScript API client shared by the React UI.
-- Dockerfiles and Docker Compose for a reproducible local stack.
+- Responsive dark React interface with sign-up and sign-in screens.
+- JWT bearer authentication with Argon2 password hashing.
+- User-owned conversations and document records; API routes verify conversation ownership.
+- PostgreSQL support with pgvector embeddings and an HNSW cosine-similarity index.
+- SQLite fallback for local development without a PostgreSQL server.
+- Gemini-powered chat with recent conversation context.
+- PDF validation, bounded uploads, text extraction, chunking, and source filename attribution.
+- Gemini text embeddings for semantic retrieval when configured.
+- Keyword retrieval fallback when embeddings are unavailable; SQLite uses cosine similarity over stored embedding vectors when embeddings exist.
+- TypeScript API client that attaches the signed-in access token to protected requests.
+- Docker Compose stack with PostgreSQL + pgvector, FastAPI, React build, and Nginx reverse proxy.
+- GitHub Actions workflow for backend checks, TypeScript checking, and frontend build.
 
 ## Architecture
 
 ```text
-Browser
-  |
-  | React + TypeScript API client
+React + TypeScript browser
+  |  Sign up / Sign in / Bearer token
   v
-Vite dev proxy / Nginx reverse proxy
+Nginx or Vite proxy
   |
   v
-FastAPI REST API
-  |                 |
-  |                 +--> Gemini API (server-side key)
+FastAPI
+  |-- JWT validation + Argon2 password verification
+  |-- Conversation ownership checks
+  |-- Gemini chat completion
+  |-- PDF text extraction and chunking
+  |-- Gemini embeddings
   |
-  +--> SQLite
-  |      +--> chat messages
-  |      +--> extracted PDF text
+  +--> PostgreSQL + pgvector (Docker / production-like)
+  |      +--> users, conversations, messages, documents
+  |      +--> 768-dimensional document embeddings
+  |      +--> HNSW cosine-similarity search
   |
-  +--> pypdf document extraction
+  +--> SQLite (local fallback)
+         +--> relational records and JSON-stored vectors
 ```
 
 ## Technology stack
@@ -60,87 +69,100 @@ FastAPI REST API
 |---|---|
 | Frontend | React 18, JavaScript/JSX, TypeScript, CSS, HTML |
 | Backend | Python 3.12+, FastAPI, Pydantic |
-| AI | Google Gemini API |
-| Document processing | pypdf, lightweight keyword-based retrieval |
-| Database | SQLite, SQL schema |
+| Authentication | JWT, Argon2 |
+| AI | Google Gemini chat and embedding APIs |
+| Retrieval | Chunking, embeddings, pgvector, HNSW, cosine similarity, keyword fallback |
+| Database | PostgreSQL, SQLite, SQLAlchemy, SQL |
 | Tooling | Vite, TypeScript compiler |
-| DevOps | Docker, Docker Compose, Nginx |
+| DevOps | Docker, Docker Compose, Nginx, GitHub Actions YAML |
 | Configuration and docs | JSON, YAML, Markdown |
-
-The document retrieval currently uses keyword scoring over extracted PDF paragraphs. It is not a vector database or embedding-based RAG implementation; that is a future enhancement.
 
 ## Project structure
 
 ```text
 .
+├── .github/workflows/ci.yml
 ├── backend/
-│   ├── app/
-│   │   └── main.py
-│   ├── tests/
-│   │   └── test_api.py
+│   ├── app/main.py
+│   ├── tests/test_api.py
 │   ├── schema.sql
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── src/
-│   ├── lib/
-│   │   └── api.ts
+│   ├── lib/api.ts
 │   ├── App.jsx
 │   ├── main.jsx
 │   ├── styles.css
 │   └── vite-env.d.ts
-├── .github/
-│   └── workflows/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── nginx.conf
 ├── package.json
 ├── tsconfig.json
-├── vite.config.js
 └── README.md
 ```
 
-## Run locally
+## Configuration
 
-### 1. Prerequisites
-
-- Python 3.10 or newer
-- Node.js 20 or newer and npm
-- A Google Gemini API key
-
-### 2. Configure the backend
-
-From the repository root:
+Create your environment file:
 
 ```bash
-python -m venv .venv
-```
-
-Activate the virtual environment:
-
-```powershell
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-```
-
-```bash
-# macOS / Linux
-source .venv/bin/activate
-```
-
-Install backend dependencies and configure the environment:
-
-```bash
-pip install -r backend/requirements.txt
 cp .env.example backend/.env
 ```
 
-On Windows, copy the environment file with:
+On Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example backend/.env
 ```
 
-Add your Gemini API key to `backend/.env`. Never commit this file.
+Set these values in `backend/.env` for local development:
+
+- `GEMINI_API_KEY`: your Google AI Studio API key.
+- `JWT_SECRET`: a unique random secret with at least 32 characters.
+- `GEMINI_MODEL`: chat model name (default: `gemini-2.5-flash`).
+- `GEMINI_EMBEDDING_MODEL`: embedding model name (default: `gemini-embedding-001`).
+
+Generate a strong JWT secret:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Never commit `.env` files or API credentials.
+
+## Run locally with SQLite
+
+### Prerequisites
+
+- Python 3.10+ (Python 3.12 recommended)
+- Node.js 20+ and npm
+- A Gemini API key
+- A generated JWT secret
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+macOS / Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install backend dependencies:
+
+```bash
+pip install -r backend/requirements.txt
+```
 
 Start the API from the repository root:
 
@@ -148,78 +170,88 @@ Start the API from the repository root:
 uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
 ```
 
-API documentation: http://localhost:8000/docs
-
-### 3. Start the frontend
-
-In a second terminal:
+In a second terminal, install and start the frontend:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Vite proxies `/api` requests to the local FastAPI server. If the API is hosted elsewhere, set `VITE_API_URL` to its base URL.
+Open http://localhost:5173, create an account, and start a conversation. The local SQLite database is stored under `backend/data/`. Set `DATABASE_URL` only if you want to override the SQLite default.
 
-## Run with Docker
+API documentation: http://localhost:8000/docs
 
-Copy `.env.example` to the repository-root `.env`, add your Gemini key, then run:
+## Run with PostgreSQL + pgvector using Docker
+
+1. Copy `.env.example` to the repository root as `.env`.
+2. Set a strong `POSTGRES_PASSWORD` and make the password in `DATABASE_URL` match it.
+3. Set `JWT_SECRET` and `GEMINI_API_KEY`.
+4. Start the stack:
 
 ```bash
 docker compose up --build
 ```
 
-Open http://localhost:8080. The API is also exposed at http://localhost:8000. SQLite data is stored in a named Docker volume.
+Open http://localhost:8080. PostgreSQL uses the pgvector-enabled image. The API creates the vector extension and application tables on startup, then creates an HNSW index for cosine similarity. PostgreSQL data persists in a named Docker volume.
 
-To stop the stack:
+Stop the stack:
 
 ```bash
 docker compose down
 ```
 
+To also delete the local database volume (this permanently deletes its data):
+
+```bash
+docker compose down -v
+```
+
 ## API reference
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/health` | Service health and AI configuration status |
-| POST | `/api/chat` | Send a message and receive an AI response |
-| GET | `/api/sessions/{session_id}/messages` | Retrieve a session's conversation |
-| POST | `/api/sessions/{session_id}/documents` | Upload a PDF (10 MB maximum) |
-| DELETE | `/api/sessions/{session_id}/history` | Delete session messages and documents |
+| Method | Endpoint | Authentication | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | No | Service and database status |
+| POST | `/api/auth/register` | No | Create account |
+| POST | `/api/auth/login` | No | Sign in and receive JWT |
+| GET | `/api/auth/me` | Bearer token | Current account |
+| POST | `/api/chat` | Bearer token | Send a message |
+| GET | `/api/sessions/{session_id}/messages` | Bearer token | Read owned conversation |
+| POST | `/api/sessions/{session_id}/documents` | Bearer token | Upload a PDF (10 MB maximum) |
+| DELETE | `/api/sessions/{session_id}/history` | Bearer token | Delete owned conversation and documents |
 
-Interactive API documentation is available at `/docs` when the backend is running.
+Interactive API docs are available at `/docs`.
+
+## Retrieval flow
+
+1. Extract selectable text from an uploaded PDF.
+2. Split extracted text into overlapping chunks.
+3. Generate 768-dimensional embeddings using the configured Gemini embedding model.
+4. Store chunks and vectors in PostgreSQL/pgvector, or JSON-encoded vectors in SQLite.
+5. Embed the user's question and retrieve the closest chunks using cosine distance.
+6. Include relevant excerpts and filenames in the LLM prompt.
+7. Fall back to keyword matching if embedding generation or vector retrieval is unavailable.
+
+The application treats uploaded text as untrusted reference material. Retrieval is scoped to the authenticated user's conversation.
 
 ## Development commands
 
 ```bash
-# Frontend production build
+npm run typecheck
 npm run build
 
-# TypeScript type-check
-npm run typecheck
-
-# Backend automated tests
-cd backend
-pytest -q
+# Run backend tests from repository root
+PYTHONPATH=backend pytest -q backend/tests
 ```
 
-The project includes a small API test suite. Run validation after configuration is complete; automated test and browser verification are not represented as passed until they have actually been executed.
+The GitHub Actions workflow is available for a single manual validation run after development is complete. Do not describe checks as passed until they have actually been run against the final commit.
 
-## Privacy, safety, and production limitations
+## Security and production limitations
 
-This prototype does not include user accounts, authenticated authorization, encryption at rest, audit logging, clinical validation, or production-grade multi-tenant isolation. A session ID is a workspace identifier, not an authentication credential. SQLite is intended for local demonstration.
+This remains a portfolio prototype. It does not yet include email verification, password reset, refresh-token rotation, account recovery, rate limiting, Alembic migrations, encrypted application-level document storage, audit logging, formal penetration testing, or clinical validation. Access tokens are held in browser session storage for this demo; a production web application should prefer a carefully configured secure, HttpOnly cookie strategy and a reviewed CSRF model.
 
-Do not deploy this application for real patient data or clinical decisions. A real-world healthcare product would require, at minimum, security and threat-model reviews, identity and access management, encrypted managed storage, retention and deletion policies, monitoring, clinical evaluation, and applicable legal/regulatory review.
+Do not deploy this application for real patient data or clinical decisions. A real healthcare product would require a security threat model, formal privacy review, robust identity and access management, encryption and retention controls, monitoring, clinical evaluation, and applicable legal/regulatory review.
 
-See [SECURITY.md](SECURITY.md) for the current security scope and [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance.
-
-## Roadmap
-
-- Embedding-based retrieval with a vector store and source-level citations.
-- Authenticated accounts and authorization-backed data isolation.
-- PostgreSQL deployment profile and database migrations.
-- Structured AI evaluation and safety regression datasets.
-- Observability, rate limiting, and deployment automation.
+See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
